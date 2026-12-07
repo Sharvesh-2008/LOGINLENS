@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+dev.db
+test.db
+*.db-journal
+.git
+.gitignore
+coverage
+ml-metrics.json

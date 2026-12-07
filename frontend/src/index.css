@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg-primary: #0B1120;
+    --color-bg-secondary: #111827;
+    --color-bg-card: #172033;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-bg-primary text-text-primary font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    @apply bg-accent-blue/30 text-text-primary;
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-bg-primary;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-bg-secondary rounded-full hover:bg-border;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent-blue text-white hover:bg-blue-600 focus-visible:ring-accent-blue;
+  }
+
+  .btn-secondary {
+    @apply btn bg-bg-secondary text-text-primary border border-border hover:bg-bg-card focus-visible:ring-border;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-text-secondary hover:bg-bg-secondary hover:text-text-primary focus-visible:ring-border;
+  }
+
+  .btn-danger {
+    @apply btn bg-accent-danger text-white hover:bg-red-600 focus-visible:ring-accent-danger;
+  }
+
+  .btn-success {
+    @apply btn bg-accent-success text-white hover:bg-green-600 focus-visible:ring-accent-success;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  .card {
+    @apply bg-bg-card border border-border rounded-xl overflow-hidden transition-all duration-200;
+  }
+
+  .card-hover {
+    @apply card hover:bg-bg-cardHover hover:border-border/50;
+  }
+
+  .input {
+    @apply w-full px-4 py-2.5 bg-bg-secondary border border-border rounded-lg text-text-primary placeholder-text-muted transition-all duration-200 focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue;
+  }
+
+  .input-error {
+    @apply border-accent-danger focus:border-accent-danger focus:ring-accent-danger;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-text-secondary mb-1.5;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-low {
+    @apply badge bg-accent-success/15 text-accent-success border border-accent-success/30;
+  }
+
+  .badge-moderate {
+    @apply badge bg-accent-warning/15 text-accent-warning border border-accent-warning/30;
+  }
+
+  .badge-high {
+    @apply badge bg-orange-500/15 text-orange-400 border border-orange-500/30;
+  }
+
+  .badge-critical {
+    @apply badge bg-accent-danger/15 text-accent-danger border border-accent-danger/30;
+  }
+
+  .badge-info {
+    @apply badge bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-all duration-200;
+  }
+
+  .sidebar-link-active {
+    @apply sidebar-link bg-accent-blue/10 text-accent-blue border-l-2 border-accent-blue;
+  }
+
+  .table-container {
+    @apply overflow-x-auto rounded-lg border border-border;
+  }
+
+  .table {
+    @apply w-full text-sm;
+  }
+
+  .table th {
+    @apply px-4 py-3 text-left font-medium text-text-secondary bg-bg-secondary border-b border-border;
+  }
+
+  .table td {
+    @apply px-4 py-3 border-b border-border/50;
+  }
+
+  .table tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .table tbody tr {
+    @apply hover:bg-bg-secondary/50 transition-colors;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-in {
+    animation: fadeIn 0.3s ease-out, slideUp 0.3s ease-out;
+  }
+
+  .glass {
+    @apply bg-bg-card/80 backdrop-blur-sm border border-border/50;
+  }
+}

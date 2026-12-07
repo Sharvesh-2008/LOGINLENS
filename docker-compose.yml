@@ -1,0 +1,50 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: loginlens-backend
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: "file:/app/data/dev.db"
+      JWT_SECRET: "change-this-to-a-long-random-secret"
+      JWT_EXPIRES_IN: "8h"
+      CORS_ORIGIN: "http://localhost:8080"
+      ML_ENABLED: "false"
+      ML_SERVICE_URL: "http://ml-service:8000"
+      ML_TIMEOUT_MS: "1500"
+    volumes:
+      - loginlens-data:/app/data
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: loginlens-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Optional ML enrichment service. Enable by setting ML_ENABLED=true on backend.
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: loginlens-ml
+    profiles: ["ml"]
+    environment:
+      PORT: 8000
+      MODEL_DIR: /app/models
+      DECISION_THRESHOLD: "0.5"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+volumes:
+  loginlens-data:

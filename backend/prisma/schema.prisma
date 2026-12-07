@@ -1,0 +1,305 @@
+// LoginLens database schema
+// SQLite + Prisma ORM. Original authentication events are treated as immutable:
+// there is no update or delete path for LoginEvent, and simulations write only
+// to Simulation / SimulationEvidence.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Analyst {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("ANALYST") // ADMIN | ANALYST | VIEWER
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignedInvestigations Investigation[] @relation("AssignedInvestigations")
+  createdInvestigations  Investigation[] @relation("CreatedInvestigations")
+  notes                  AnalystNote[]
+  simulations            Simulation[]
+  decisions              Recommendation[] @relation("RecommendationDecisions")
+  auditLogs              AuditLog[]
+
+  @@index([role])
+}
+
+model User {
+  id          String   @id @default(cuid())
+  username    String   @unique
+  displayName String
+  email       String?  @unique
+  department  String
+  homeCity    String
+  homeCountry String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  devices       Device[]
+  loginEvents   LoginEvent[]
+  investigations Investigation[]
+
+  @@index([department])
+}
+
+model Device {
+  id          String   @id @default(cuid())
+  deviceId    String   @unique
+  userId      String
+  os          String
+  browser     String
+  firstSeenAt DateTime
+  trusted     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id])
+  loginEvents LoginEvent[]
+
+  @@index([userId])
+  @@index([trusted])
+}
+
+model LoginEvent {
+  id                  String   @id @default(cuid())
+  eventId             String   @unique
+  userId              String
+  username            String
+  timestamp           DateTime
+  ipAddress           String
+  deviceId            String
+  deviceFamiliarity   String // FAMILIAR | UNFAMILIAR
+  city                String
+  country             String
+  locationFamiliarity String // FAMILIAR | UNFAMILIAR
+  authMethod          String // PASSWORD | PASSWORD_TOTP | WEBAUTHN | SSO
+  loginResult         String // SUCCESS | FAILURE
+  eventSource         String // WEB_APP | VPN | API | MOBILE
+  identityVerified    Boolean  @default(false)
+  mfaUsed             Boolean  @default(false)
+  timeClassification  String // NORMAL | UNUSUAL
+  scenario            String? // synthetic scenario name (evaluation only)
+  groundTruthLabel    String? // BENIGN | SUSPICIOUS (never passed to detectors)
+  ingestedAt          DateTime @default(now())
+  createdAt           DateTime @default(now())
+
+  user           User            @relation(fields: [userId], references: [id])
+  device         Device          @relation(fields: [deviceId], references: [deviceId])
+  detections     Detection[]
+  riskAssessment RiskAssessment?
+
+  @@index([timestamp])
+  @@index([userId, timestamp])
+  @@index([username])
+  @@index([loginResult])
+  @@index([deviceFamiliarity])
+  @@index([locationFamiliarity])
+  @@index([scenario])
+}
+
+model Detection {
+  id           String   @id @default(cuid())
+  eventId      String
+  assessmentId String?
+  ruleCode     String
+  ruleName     String
+  severity     String // INFO | LOW | MEDIUM | HIGH | CRITICAL
+  description  String
+  evidenceJson String
+  createdAt    DateTime @default(now())
+
+  event      LoginEvent      @relation(fields: [eventId], references: [id])
+  assessment RiskAssessment? @relation(fields: [assessmentId], references: [id])
+
+  @@unique([eventId, ruleCode])
+  @@index([ruleCode])
+  @@index([severity])
+  @@index([assessmentId])
+}
+
+model RiskAssessment {
+  id             String   @id @default(cuid())
+  eventId        String   @unique
+  score          Int
+  classification String // LOW | MODERATE | HIGH | CRITICAL
+  scoringVersion String
+  contextJson    String // exact evidence snapshot used for the score (reproducibility)
+  summary        String
+  mlScore        Float?
+  mlFlag         Boolean?
+  mlVersion      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  event           LoginEvent       @relation(fields: [eventId], references: [id])
+  evidence        RiskEvidence[]
+  detections      Detection[]
+  simulations     Simulation[]
+  recommendations Recommendation[]
+  investigations  Investigation[]
+
+  @@index([score])
+  @@index([classification])
+  @@index([createdAt])
+}
+
+model RiskEvidence {
+  id           String   @id @default(cuid())
+  assessmentId String
+  code         String
+  label        String
+  direction    String // POSITIVE | NEGATIVE | NEUTRAL
+  weight       Int
+  contribution Int
+  present      Boolean
+  detail       String
+  evidenceJson String
+  createdAt    DateTime @default(now())
+
+  assessment RiskAssessment @relation(fields: [assessmentId], references: [id])
+
+  @@unique([assessmentId, code])
+  @@index([code])
+}
+
+model Simulation {
+  id                      String   @id @default(cuid())
+  assessmentId            String
+  analystId               String
+  investigationId         String?
+  name                    String
+  changesJson             String
+  originalScore           Int
+  simulatedScore          Int
+  originalClassification  String
+  simulatedClassification String
+  interpretation          String
+  scoringVersion          String
+  originalEvidenceJson    String // deep copy of the original evidence snapshot
+  simulatedEvidenceJson   String
+  createdAt               DateTime @default(now())
+
+  assessment    RiskAssessment       @relation(fields: [assessmentId], references: [id])
+  analyst       Analyst              @relation(fields: [analystId], references: [id])
+  investigation Investigation?       @relation(fields: [investigationId], references: [id])
+  evidence      SimulationEvidence[]
+
+  @@index([assessmentId, createdAt])
+  @@index([analystId])
+  @@index([investigationId])
+}
+
+model SimulationEvidence {
+  id                    String  @id @default(cuid())
+  simulationId          String
+  code                  String
+  label                 String
+  originalContribution  Int
+  simulatedContribution Int
+  delta                 Int
+  changed               Boolean
+  present               Boolean
+
+  simulation Simulation @relation(fields: [simulationId], references: [id])
+
+  @@unique([simulationId, code])
+  @@index([code])
+}
+
+model Investigation {
+  id               String   @id @default(cuid())
+  caseId           String   @unique
+  userId           String
+  riskAssessmentId String   @unique
+  severity         String
+  status           String   @default("OPEN") // OPEN | UNDER_INVESTIGATION | ESCALATED | RESOLVED | CLOSED
+  assignedAnalystId String?
+  createdById      String
+  summary          String?
+  finalDecision    String? // BENIGN_CONFIRMED | COMPROMISE_CONFIRMED | INCONCLUSIVE | ESCALATED
+  decisionNotes    String?
+  decisionAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User            @relation(fields: [userId], references: [id])
+  riskAssessment   RiskAssessment  @relation(fields: [riskAssessmentId], references: [id])
+  assignedAnalyst  Analyst?        @relation("AssignedInvestigations", fields: [assignedAnalystId], references: [id])
+  createdBy        Analyst         @relation("CreatedInvestigations", fields: [createdById], references: [id])
+  notes            AnalystNote[]
+  simulations      Simulation[]
+  recommendations  Recommendation[]
+  auditLogs        AuditLog[]
+
+  @@index([status])
+  @@index([severity])
+  @@index([assignedAnalystId])
+  @@index([createdAt])
+}
+
+model AnalystNote {
+  id              String   @id @default(cuid())
+  investigationId String
+  analystId       String
+  body            String
+  createdAt       DateTime @default(now())
+
+  investigation Investigation @relation(fields: [investigationId], references: [id])
+  analyst       Analyst       @relation(fields: [analystId], references: [id])
+
+  @@index([investigationId, createdAt])
+}
+
+model Recommendation {
+  id              String   @id @default(cuid())
+  riskAssessmentId String
+  investigationId String?
+  title           String
+  reason          String
+  evidenceJson    String
+  priority        String // LOW | MEDIUM | HIGH | CRITICAL
+  nextStep        String
+  status          String   @default("PENDING") // PENDING | ACCEPTED | REJECTED | COMPLETED
+  decidedById     String?
+  decidedAt       DateTime?
+  decisionNote    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  riskAssessment RiskAssessment @relation(fields: [riskAssessmentId], references: [id])
+  investigation  Investigation? @relation(fields: [investigationId], references: [id])
+  decidedBy      Analyst?       @relation("RecommendationDecisions", fields: [decidedById], references: [id])
+
+  @@index([status])
+  @@index([priority])
+  @@index([riskAssessmentId])
+  @@index([investigationId])
+}
+
+model AuditLog {
+  id              String   @id @default(cuid())
+  actorId         String?
+  action          String
+  entityType      String
+  entityId        String?
+  investigationId String?
+  detailsJson     String?
+  ipAddress       String?
+  createdAt       DateTime @default(now())
+
+  actor         Analyst?       @relation(fields: [actorId], references: [id])
+  investigation Investigation? @relation(fields: [investigationId], references: [id])
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([investigationId, createdAt])
+  @@index([entityType, entityId])
+}

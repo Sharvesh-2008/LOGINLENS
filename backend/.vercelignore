@@ -1,0 +1,9 @@
+node_modules
+.env
+.env.*
+!.env.example
+test.db
+*.db-journal
+coverage
+*.log
+ml-metrics.json
